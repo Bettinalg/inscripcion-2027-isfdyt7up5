@@ -2205,9 +2205,7 @@ function guardarFila_(folder, registro) {
         errors.push('Paso 4: Al indicar que no poseés secundario completo, debés ingresar el número de acta o acto administrativo según Artículo 7.');
       }
 
-      if (!pabellon) {
-        errors.push('Paso 5: El campo PABELLÓN es obligatorio (texto libre, ej.: PB 5, PB 12).');
-      }
+    
 
       if (!firma) errors.push('Paso 5: La firma de conformidad en la Declaración Jurada es obligatoria.');
       if (!aclaracion) errors.push('Paso 5: La aclaración de firma es obligatoria.');
