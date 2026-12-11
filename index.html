@@ -1553,11 +1553,12 @@ function guardarFila_(folder, registro) {
 
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
+    const ANIO_INGRESO = (new Date().getMonth() >= 6) ? new Date().getFullYear() + 1 : new Date().getFullYear();
     const INSTITUTION_INFO = {
       distrito: 'MERCEDES',
       sector: 'ESTATAL',
       nombre: 'ISFDyT N.º 7',
-      fechaIngreso: '01/03/2027',
+     fechaIngreso: '01/03/' + ANIO_INGRESO,
       driveFolderId: '13JYfWfYJeeJt8QXydXukisspyVhz6tr7',
       driveFolderUrl: 'https://drive.google.com/drive/u/0/folders/13JYfWfYJeeJt8QXydXukisspyVhz6tr7'
     };
@@ -1875,7 +1876,8 @@ function guardarFila_(folder, registro) {
       const todayISO = new Date().toISOString().split('T')[0];
       document.getElementById('fecha_inscripcion').value = todayISO;
       document.getElementById('header-fecha-ingreso').textContent = INSTITUTION_INFO.fechaIngreso;
-
+document.getElementById('fecha_ingreso_display').value = INSTITUTION_INFO.fechaIngreso;
+document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.fechaIngreso;
       await restoreStudentDraft();
 
       const form = document.getElementById('enrollment-form');
@@ -2750,7 +2752,7 @@ function guardarFila_(folder, registro) {
       y = drawKVRow(y, [
         ['Versión del Plan', record.version_plan || '-'],
         ['Pabellón', record.pabellon],
-        ['Fecha de Ingreso', record.fecha_ingreso || '01/03/2027']
+        ['Fecha de Ingreso',record.fecha_ingreso || INSTITUTION_INFO.fechaIngreso]
       ]);
 
       y = drawSectionBar(y, '1. DATOS DEL ESTUDIANTE');
@@ -2881,7 +2883,7 @@ function guardarFila_(folder, registro) {
       y = drawKVRow(y, [
         ['PABELLÓN INFORMADO', record.pabellon],
         ['Carrera / Resolución', `${record.plan} (Res. ${record.resolucion_plan})`],
-        ['Fecha de Ingreso', record.fecha_ingreso || '01/03/2027']
+        ['Fecha de Ingreso', record.fecha_ingreso || INSTITUTION_INFO.fechaIngreso]
       ], 6.5);
 
       doc.setFontSize(8.2);
