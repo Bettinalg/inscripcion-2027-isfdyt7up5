@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema Digital de Inscripción  – ISFDyT N.º 7</title>
+  <title>Sistema Digital de Inscripción – ISFDyT N.º 7</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -109,12 +109,12 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30">
-              Ciclo Lectivo 
+              Ciclo Lectivo <span class="anio-lectivo">2027</span>
             </span>
             <span class="text-xs text-slate-300">Mercedes · Buenos Aires</span>
           </div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
-            ISFDyT N.º 7 — Sistema Digital de Inscripción 
+            ISFDyT N.º 7 — Sistema Digital de Inscripción <span class="anio-lectivo">2027</span>
           </h1>
         </div>
       </div>
@@ -151,7 +151,7 @@
               Dirección General de Cultura y Educación · Provincia de Buenos Aires
             </p>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Planilla Institucional de Inscripción — Ingreso 
+              Planilla Institucional de Inscripción — Ingreso <span class="anio-lectivo">2027</span>
             </h2>
             <p class="text-sm text-slate-600">
               Completá los datos de las tres páginas de la planilla institucional. Podés avanzar y volver entre secciones sin perder información.
@@ -794,7 +794,8 @@
               <select id="turno_solicitado" name="turno_solicitado" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-institutional-600">
                 <option value="Mañana">Mañana</option>
                 <option value="Tarde">Tarde</option>
-                </select>
+                <option value="Vespertino">Vespertino</option>
+              </select>
             </div>
             <div>
               <label for="secundario_completo" class="block text-xs font-bold text-slate-700 mb-1">Estudios secundarios completos <span class="text-red-600">*</span></label>
@@ -814,6 +815,14 @@
               <option value="Educación Técnica/Educación Agraria">Educación Técnica/Educación Agraria</option>
               <option value="CENS/FinEs/CEBAS">CENS/FinEs/CEBAS</option>
             </select>
+          </div>
+
+          <!-- Article 7 -->
+          <div id="secundario-incompleto-box" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 space-y-2">
+            <label for="acta_art7_secundario" class="block text-xs font-bold text-amber-950">
+              Número de acta o acto administrativo según Artículo 7 de la Ley de Educación Secundaria <span class="text-slate-500 font-normal">(opcional)</span>
+            </label>
+            <input type="text" id="acta_art7_secundario" name="acta_art7_secundario" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-sm bg-white" placeholder="Ingresar número de acta o acto administrativo" />
           </div>
 
           <!-- Other Higher Education Studies -->
@@ -905,7 +914,7 @@
           <div class="bg-slate-50 border border-slate-300 rounded-xl p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
             <div class="font-bold text-slate-900 uppercase tracking-wide">Declaración Jurada Institucional</div>
             <p>
-              Declaro bajo juramento que todos los datos consignados en la presente planilla de inscripción al <strong>ISFDyT N.º 7</strong> (Mercedes, Provincia de Buenos Aires) para el ciclo lectivo <strong>2027</strong> son exactos, completos y verdaderos, asumiendo la responsabilidad administrativa y legal que corresponda en caso de falsedad u omisión.
+              Declaro bajo juramento que todos los datos consignados en la presente planilla de inscripción al <strong>ISFDyT N.º 7</strong> (Mercedes, Provincia de Buenos Aires) para el ciclo lectivo <strong class="anio-lectivo">2027</strong> son exactos, completos y verdaderos, asumiendo la responsabilidad administrativa y legal que corresponda en caso de falsedad u omisión.
             </p>
             <p>
               Asimismo, asumo el <strong>compromiso de comunicar modificaciones de datos</strong> personales, de contacto, laborales o de situación documental de manera oportuna ante la institución.
@@ -1154,9 +1163,6 @@
             <label for="admin-pass" class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
             <input type="password" id="admin-pass" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" placeholder="••••••••" />
           </div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600">
-            Credencial inicial: <span class="font-bold">admin@isfdyt7.edu.ar</span> / <span class="font-bold"></span> (verificada mediante hash SHA-256).
-          </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-institutional-800 hover:bg-institutional-900 text-white font-bold text-sm transition cursor-pointer">
             Ingresar al Panel Administrativo
           </button>
@@ -1169,13 +1175,13 @@
         <!-- Top Admin Bar -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-institutional-700">Gestión Institucional · Ciclo 2027</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-institutional-700">Gestión Institucional · Ciclo <span class="anio-lectivo">2027</span></span>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Panel de Administración — ISFDyT N.º 7</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
             <button type="button" onclick="exportExcelGeneral()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition cursor-pointer">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-              <span>Exportar Excel (BASE_INSCRIPTOS_2027_ISFDYT7.xlsx)</span>
+              <span>Exportar Excel (BASE_INSCRIPTOS_<span class="anio-lectivo">2027</span>_ISFDYT7.xlsx)</span>
             </button>
             <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2.5 rounded-xl bg-institutional-50 hover:bg-institutional-100 text-institutional-900 border border-institutional-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
               <i data-lucide="database-backup" class="w-4 h-4"></i>
@@ -1537,19 +1543,21 @@ function guardarFila_(folder, registro) {
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-500 no-print">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span>ISFDyT N.º 7 · Mercedes, Provincia de Buenos Aires · Sistema de Inscripción </span>
+      <span>ISFDyT N.º 7 · Mercedes, Provincia de Buenos Aires · Sistema de Inscripción <span class="anio-lectivo">2027</span></span>
       <span>Gestión Institucional · Ley 25.326 de Protección de Datos Personales</span>
     </div>
   </footer>
 
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
-    const ANIO_INGRESO = (new Date().getMonth() >= 6) ? new Date().getFullYear() + 1 : new Date().getFullYear();
+    // Diciembre -> año siguiente; el resto del año -> año actual (ingreso siempre el 01/03).
+    const ANIO_INGRESO = (new Date().getMonth() >= 11) ? new Date().getFullYear() + 1 : new Date().getFullYear();
+
     const INSTITUTION_INFO = {
       distrito: 'MERCEDES',
       sector: 'ESTATAL',
       nombre: 'ISFDyT N.º 7',
-     fechaIngreso: '01/03/' + ANIO_INGRESO,
+      fechaIngreso: '01/03/' + ANIO_INGRESO,
       driveFolderId: '13JYfWfYJeeJt8QXydXukisspyVhz6tr7',
       driveFolderUrl: 'https://drive.google.com/drive/u/0/folders/13JYfWfYJeeJt8QXydXukisspyVhz6tr7'
     };
@@ -1867,8 +1875,11 @@ function guardarFila_(folder, registro) {
       const todayISO = new Date().toISOString().split('T')[0];
       document.getElementById('fecha_inscripcion').value = todayISO;
       document.getElementById('header-fecha-ingreso').textContent = INSTITUTION_INFO.fechaIngreso;
-document.getElementById('fecha_ingreso_display').value = INSTITUTION_INFO.fechaIngreso;
-document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.fechaIngreso;
+      document.getElementById('fecha_ingreso_display').value = INSTITUTION_INFO.fechaIngreso;
+      document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.fechaIngreso;
+      document.querySelectorAll('.anio-lectivo').forEach(el => { el.textContent = ANIO_INGRESO; });
+      document.title = 'Sistema Digital de Inscripción ' + ANIO_INGRESO + ' – ISFDyT N.º 7';
+
       await restoreStudentDraft();
 
       const form = document.getElementById('enrollment-form');
@@ -2194,6 +2205,10 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
         errors.push('Paso 1: El teléfono celular es obligatorio y debe tener al menos 8 dígitos.');
       }
 
+      if (!pabellon) {
+        errors.push('Paso 5: El campo PABELLÓN es obligatorio (texto libre, ej.: PB 5, PB 12).');
+      }
+
       if (!firma) errors.push('Paso 5: La firma de conformidad en la Declaración Jurada es obligatoria.');
       if (!aclaracion) errors.push('Paso 5: La aclaración de firma es obligatoria.');
       if (!aceptaDj) errors.push('Paso 5: Debés aceptar la Declaración Jurada y el compromiso de comunicar modificaciones.');
@@ -2232,7 +2247,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
       };
 
       return {
-        id: 'INSC-2027-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        id: 'INSC-' + ANIO_INGRESO + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         created_at: new Date().toISOString(),
         fecha_inscripcion: document.getElementById('fecha_inscripcion').value || new Date().toISOString().split('T')[0],
         fecha_ingreso: INSTITUTION_INFO.fechaIngreso,
@@ -2672,7 +2687,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
         .replace(/[^a-zA-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '')
         .toUpperCase();
-      return `INSCRIPCION_2027_${sanitize(record.apellido)}_${sanitize(record.nombre)}_${sanitize(record.dni)}.pdf`;
+      return `INSCRIPCION_${ANIO_INGRESO}_${sanitize(record.apellido)}_${sanitize(record.nombre)}_${sanitize(record.dni)}.pdf`;
     }
 
     function buildInstitutionalPdfDocument(record) {
@@ -2726,7 +2741,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
       };
 
       // ================= PÁGINA 1 =================
-      let y = drawPageHeader(1, 'PLANILLA DE INSCRIPCIÓN 2027 — PÁGINA 1');
+      let y = drawPageHeader(1, 'PLANILLA DE INSCRIPCIÓN ' + ANIO_INGRESO + ' — PÁGINA 1');
 
       y = drawSectionBar(y, 'CARRERA, PLAN Y RESOLUCIÓN');
       y = drawKVRow(y, [
@@ -2737,7 +2752,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
       y = drawKVRow(y, [
         ['Versión del Plan', record.version_plan || '-'],
         ['Pabellón', record.pabellon],
-        ['Fecha de Ingreso',record.fecha_ingreso || INSTITUTION_INFO.fechaIngreso]
+        ['Fecha de Ingreso', record.fecha_ingreso || INSTITUTION_INFO.fechaIngreso]
       ]);
 
       y = drawSectionBar(y, '1. DATOS DEL ESTUDIANTE');
@@ -2875,7 +2890,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
       doc.setFont('helvetica', 'normal');
       const djText =
         'Declaro bajo juramento que todos los datos consignados en la presente planilla de inscripción al ISFDyT N.º 7 ' +
-        '(Mercedes, Provincia de Buenos Aires) para el ciclo lectivo 2027 son verdaderos, exactos y completos, asumiendo el ' +
+        '(Mercedes, Provincia de Buenos Aires) para el ciclo lectivo ' + ANIO_INGRESO + ' son verdaderos, exactos y completos, asumiendo el ' +
         'compromiso de comunicar cualquier modificación de datos y autorizando el tratamiento de mis datos personales y de salud ' +
         'conforme a la Ley Nacional N.º 25.326 y normativa educativa vigente.';
       const djLines = doc.splitTextToSize(djText, contentW - 4);
@@ -2973,9 +2988,9 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
       }
 
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Inscriptos_2027');
-      XLSX.writeFile(wb, 'BASE_INSCRIPTOS_2027_ISFDYT7.xlsx');
-      showToast('Archivo BASE_INSCRIPTOS_2027_ISFDYT7.xlsx exportado.', 'success');
+      XLSX.utils.book_append_sheet(wb, ws, 'Inscriptos_' + ANIO_INGRESO);
+      XLSX.writeFile(wb, `BASE_INSCRIPTOS_${ANIO_INGRESO}_ISFDYT7.xlsx`);
+      showToast(`Archivo BASE_INSCRIPTOS_${ANIO_INGRESO}_ISFDYT7.xlsx exportado.`, 'success');
     }
 
     /**
@@ -3261,7 +3276,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
 
         <div class="print-sheet border border-slate-300 rounded-xl p-5 space-y-4 text-xs text-slate-800">
           <div class="bg-institutional-900 text-white p-3.5 rounded-lg">
-            <div class="font-bold text-sm">ISFDyT N.º 7 — MERCEDES (BUENOS AIRES) | PLANILLA DE INSCRIPCIÓN 2027</div>
+            <div class="font-bold text-sm">ISFDyT N.º 7 — MERCEDES (BUENOS AIRES) | PLANILLA DE INSCRIPCIÓN ${ANIO_INGRESO}</div>
             <div class="text-[11px] text-slate-200">Distrito: MERCEDES · Sector: ESTATAL · Fecha de Ingreso: ${escapeHtml(r.fecha_ingreso)}</div>
           </div>
 
@@ -3435,7 +3450,7 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `RESPALDO_ISFDYT7_2027_${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `RESPALDO_ISFDYT7_${ANIO_INGRESO}_${new Date().toISOString().split('T')[0]}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Copia de seguridad JSON descargada.', 'success');
