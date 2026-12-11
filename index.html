@@ -2203,12 +2203,6 @@ document.querySelector('[name="inst_fecha_ingreso"]').value = INSTITUTION_INFO.f
         errors.push('Paso 1: El teléfono celular es obligatorio y debe tener al menos 8 dígitos.');
       }
 
-      if (secCompleto === 'NO' && !actaArt7) {
-        errors.push('Paso 4: Al indicar que no poseés secundario completo, debés ingresar el número de acta o acto administrativo según Artículo 7.');
-      }
-
-    
-
       if (!firma) errors.push('Paso 5: La firma de conformidad en la Declaración Jurada es obligatoria.');
       if (!aclaracion) errors.push('Paso 5: La aclaración de firma es obligatoria.');
       if (!aceptaDj) errors.push('Paso 5: Debés aceptar la Declaración Jurada y el compromiso de comunicar modificaciones.');
