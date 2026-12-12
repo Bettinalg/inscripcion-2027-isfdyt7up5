@@ -1179,6 +1179,10 @@
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Panel de Administración — ISFDyT N.º 7</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="actualizarDesdeDrive()" class="px-4 py-2.5 rounded-xl bg-institutional-800 hover:bg-institutional-900 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition cursor-pointer">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Actualizar desde Drive</span>
+            </button>
             <button type="button" onclick="exportExcelGeneral()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition cursor-pointer">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
               <span>Exportar Excel (BASE_INSCRIPTOS_<span class="anio-lectivo">2027</span>_ISFDYT7.xlsx)</span>
@@ -1413,12 +1417,24 @@
                     Copiar Código
                   </button>
                 </div>
-                <textarea id="apps-script-template" readonly rows="14" class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed">// ISFDyT N°7 - Receptor de inscripciones: guarda los PDF en Drive y cada inscripción en una hoja de cálculo.
+                <textarea id="apps-script-template" readonly rows="14" class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed">// ISFDyT N°7 - Receptor de inscripciones: guarda PDF en Drive y cada inscripción en una hoja de cálculo.
+// El panel administrativo lee las inscripciones desde esa hoja (de cualquier dispositivo), pero SOLO si manda la clave correcta.
 var FOLDER_ID_DEFAULT = '13JYfWfYJeeJt8QXydXukisspyVhz6tr7';
 var SHEET_NAME = 'Inscripciones';
 
+// &gt;&gt;&gt; CAMBIÁ ESTA CLAVE por la contraseña con la que entrás al panel administrativo (la misma, exacta). &lt;&lt;&lt;
+// Mientras diga 'CAMBIAR_ESTA_CLAVE', el panel NO puede leer inscripciones de otros dispositivos.
+var CLAVE_PANEL = 'CAMBIAR_ESTA_CLAVE';
+
 function doGet(e) {
-  return json_({ ok: true, service: 'ISFDyT7_Drive_Uploader_2027' });
+  return json_({ ok: true, service: 'ISFDyT7_Drive_Uploader' });
+}
+
+function claveOk_(clave) {
+  if (!CLAVE_PANEL || CLAVE_PANEL === 'CAMBIAR_ESTA_CLAVE') return false;
+  var a = String(clave || ''), b = String(CLAVE_PANEL), dif = a.length ^ b.length;
+  for (var i = 0; i &lt; Math.max(a.length, b.length); i++) dif |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return dif === 0;
 }
 
 function doPost(e) {
@@ -1428,6 +1444,19 @@ function doPost(e) {
     var raw = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.payload) ? e.parameter.payload : (e &amp;&amp; e.postData ? e.postData.contents : '{}');
     var payload = JSON.parse(raw);
     var folder = DriveApp.getFolderById(payload.folderId || FOLDER_ID_DEFAULT);
+
+    // ---- Acciones del panel administrativo (requieren clave) ----
+    if (payload.accion === 'listar' || payload.accion === 'actualizar') {
+      if (!claveOk_(payload.clave)) {
+        var sinConfigurar = (CLAVE_PANEL === 'CAMBIAR_ESTA_CLAVE');
+        return json_({ ok: false, codigo: sinConfigurar ? 'sin_configurar' : 'clave_incorrecta', error: sinConfigurar ? 'El Apps Script no tiene CLAVE_PANEL configurada.' : 'Clave incorrecta.' });
+      }
+      if (payload.accion === 'listar') return json_({ ok: true, registros: listar_(folder) });
+      if (payload.registro) guardarFila_(folder, payload.registro, true);
+      return json_({ ok: true });
+    }
+
+    // ---- Alta desde el formulario del estudiante (sin clave) ----
     var saved = [];
     (payload.files || []).forEach(function (f) {
       var existing = folder.getFilesByName(f.fileName);       // un reintento no duplica el archivo
@@ -1440,7 +1469,10 @@ function doPost(e) {
       var created = folder.createFile(blob);
       saved.push({ fileName: f.fileName, id: created.getId(), webViewLink: created.getUrl() });
     });
-    if (payload.registro) guardarFila_(folder, payload.registro);
+    if (payload.registro) {
+      payload.registro.drive_status = 'Enviado a Drive';
+      guardarFila_(folder, payload.registro, false);          // un estudiante nunca puede pisar una fila existente
+    }
     return json_({ ok: true, files: saved });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -1476,9 +1508,11 @@ function aplanar_(o, prefijo, out) {
   return out;
 }
 
-function guardarFila_(folder, registro) {
+function guardarFila_(folder, registro, sobrescribir) {
   var hoja = obtenerHoja_(folder);
   var datos = aplanar_(registro, '', {});
+  var json = JSON.stringify(registro);
+  datos['json_completo'] = json.length &lt;= 49000 ? json : '';      // copia exacta del registro: la usa el panel
   var ultimaCol = hoja.getLastColumn();
   var cab = ultimaCol ? hoja.getRange(1, 1, 1, ultimaCol).getValues()[0] : [];
   Object.keys(datos).forEach(function (k) { if (cab.indexOf(k) === -1) cab.push(k); });
@@ -1486,16 +1520,28 @@ function guardarFila_(folder, registro) {
   hoja.setFrozenRows(1);
   var fila = cab.map(function (k) {
     var v = datos[k]; if (v === undefined) return '';
-    if (typeof v === 'string') { if (v.length &gt; 45000) v = v.slice(0, 45000); if (/^[=+\-@]/.test(v)) v = "'" + v; }
+    if (typeof v === 'string' &amp;&amp; k !== 'json_completo') { if (v.length &gt; 45000) v = v.slice(0, 45000); if (/^[=+\-@]/.test(v)) v = "'" + v; }
     return v;
   });
   var colId = cab.indexOf('id') + 1, destino = 0;
-  if (colId &gt; 0 &amp;&amp; hoja.getLastRow() &gt; 1) {                       // si ya existe esa inscripción, la actualiza (no duplica)
+  if (colId &gt; 0 &amp;&amp; hoja.getLastRow() &gt; 1) {
     var ids = hoja.getRange(2, colId, hoja.getLastRow() - 1, 1).getValues();
     for (var i = 0; i &lt; ids.length; i++) { if (String(ids[i][0]) === String(datos['id'])) { destino = i + 2; break; } }
   }
+  if (destino &amp;&amp; !sobrescribir) return;                            // ya existe: no se pisa
   if (!destino) destino = hoja.getLastRow() + 1;
   hoja.getRange(destino, 1, 1, fila.length).setValues([fila]);
+}
+
+function listar_(folder) {
+  var hoja = obtenerHoja_(folder);
+  if (hoja.getLastRow() &lt; 2) return [];
+  var cab = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0];
+  var c = cab.indexOf('json_completo');
+  if (c &lt; 0) return [];
+  var vals = hoja.getRange(2, c + 1, hoja.getLastRow() - 1, 1).getValues(), out = [];
+  vals.forEach(function (r) { if (r[0]) { try { out.push(JSON.parse(r[0])); } catch (e) {} } });
+  return out;
 }
 </textarea>
                 <p class="text-[11px] text-slate-600">
@@ -1704,6 +1750,7 @@ function guardarFila_(folder, registro) {
     }
 
     let state = {
+      adminClave: '',
       currentStep: 0,
       totalSteps: 6,
       isAdminAuthenticated: false,
@@ -1752,8 +1799,75 @@ function guardarFila_(folder, registro) {
       }
     }
 
+    // ---------- Base compartida en Google (hoja de cálculo vía Apps Script) ----------
+    async function llamarScript(obj) {
+      const url = ((state.systemConfig.drive || {}).scriptUrl || '').trim();
+      if (!url) throw new Error('Sin URL de Apps Script');
+      const params = new URLSearchParams();
+      params.append('payload', JSON.stringify(obj));
+      const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: params.toString(), redirect: 'follow' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return JSON.parse(await resp.text());
+    }
+
+    function registroParaServidor(record) {
+      const { documentos, drive_logs, drive_files, ...limpio } = record;
+      return limpio;
+    }
+
+    function fusionarRegistrosRemotos(remotos) {
+      const porId = new Map(state.registrations.map(r => [r.id, r]));
+      let agregados = 0;
+      remotos.forEach(rem => {
+        if (!rem || !rem.id) return;
+        const local = porId.get(rem.id);
+        if (local) {
+          Object.assign(local, rem, { documentos: local.documentos, drive_files: local.drive_files, drive_logs: local.drive_logs });
+        } else {
+          rem.documentos = rem.documentos || {};
+          rem.drive_files = rem.drive_files || [];
+          rem.drive_logs = rem.drive_logs || [];
+          state.registrations.push(rem);
+          agregados++;
+        }
+      });
+      state.registrations.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+      return agregados;
+    }
+
+    async function cargarRegistrosRemotos(clave, silencioso) {
+      try {
+        const r = await llamarScript({ accion: 'listar', clave });
+        if (r.ok) {
+          state.adminClave = clave;
+          const nuevos = fusionarRegistrosRemotos(r.registros || []);
+          updateAdminKPIs();
+          renderAdminTable();
+          if (!silencioso || nuevos > 0) showToast(`Inscripciones cargadas desde Google Drive: ${(r.registros || []).length} en total (${nuevos} nuevas en este dispositivo).`, 'success');
+          return true;
+        }
+        if (r.codigo === 'sin_configurar') showToast('Falta configurar CLAVE_PANEL en el Apps Script: por ahora solo ves las inscripciones de este dispositivo.', 'warning');
+        else if (r.codigo === 'clave_incorrecta') showToast('La clave no coincide con CLAVE_PANEL del Apps Script: solo ves las inscripciones de este dispositivo.', 'warning');
+        else showToast('No se pudo leer Google Drive: ' + (r.error || 'error desconocido'), 'warning');
+      } catch (err) {
+        showToast('Sin conexión con Google Drive: se muestran solo las inscripciones de este dispositivo.', 'warning');
+      }
+      return false;
+    }
+
+    async function actualizarDesdeDrive() {
+      if (!state.adminClave) { showToast('Volvé a ingresar al panel para sincronizar con Google Drive.', 'warning'); return; }
+      await cargarRegistrosRemotos(state.adminClave, false);
+    }
+
+    function sincronizarRegistro(record) {
+      if (!state.adminClave || !state.isAdminAuthenticated) return;
+      llamarScript({ accion: 'actualizar', clave: state.adminClave, registro: registroParaServidor(record) }).catch(() => {});
+    }
+
     async function saveRecordToDB(record) {
       await idbPut(STORES.INSCRIPCIONES, record);
+      sincronizarRegistro(record);
       if (record.documentos) {
         await idbPut(STORES.ADJUNTOS, {
           id: record.id,
@@ -2552,7 +2666,7 @@ function guardarFila_(folder, registro) {
               resolucion_plan: record.resolucion_plan,
               pabellon: record.pabellon
             },
-            registro: (() => { const { documentos, drive_logs, drive_files, ...limpio } = record; return limpio; })(),
+            registro: registroParaServidor(record),
             files: filesToUpload.map(f => ({
               fileName: f.fileName,
               mimeType: f.mimeType,
@@ -3012,6 +3126,7 @@ function guardarFila_(folder, registro) {
         document.getElementById('admin-login-box').classList.add('hidden');
         showAdminDashboard();
         showToast('Sesión administrativa iniciada.', 'success');
+        cargarRegistrosRemotos(passVal, true);
       } else {
         showToast('Usuario o contraseña incorrectos.', 'error');
       }
@@ -3019,6 +3134,7 @@ function guardarFila_(folder, registro) {
 
     function handleAdminLogout() {
       state.isAdminAuthenticated = false;
+      state.adminClave = '';
       state.adminUser = '';
       closeDetailModal();
       document.getElementById('admin-dashboard').classList.add('hidden');
@@ -3358,172 +3474,4 @@ function guardarFila_(folder, registro) {
       r.apellido = newApellido;
       r.nombre = newNombre;
       r.celular = newCelular;
-      r.estado_administrativo = document.getElementById('edit-estado-adm').value;
-      r.observaciones = document.getElementById('edit-observaciones').value.trim();
-
-      await saveRecordToDB(r);
-      renderAdminTable();
-      openDetailModal(id);
-      showToast('Cambios guardados en la base de datos.', 'success');
-
-      if (regeneratePdf) {
-        generateInstitutionalPdf(r);
-      }
-    }
-
-    function toggleDriveConfigMode() {
-      const mode = document.getElementById('cfg-drive-mode').value;
-      document.getElementById('cfg-drive-apps-script-box').classList.toggle('hidden', mode !== 'apps_script');
-      document.getElementById('cfg-drive-api-v3-box').classList.toggle('hidden', mode !== 'drive_api_v3');
-    }
-
-    function copyAppsScriptCode() {
-      const textarea = document.getElementById('apps-script-template');
-      textarea.select();
-      document.execCommand('copy');
-      showToast('Código de Google Apps Script copiado al portapapeles.', 'success');
-    }
-
-    function toggleConfigModal() {
-      const modal = document.getElementById('config-modal');
-      const isHidden = modal.classList.contains('hidden');
-      if (isHidden) {
-        document.getElementById('cfg-versions-pymes').value = (state.systemConfig.versionsPymes || []).join(', ');
-        document.getElementById('cfg-versions-logistica').value = (state.systemConfig.versionsLogistica || []).join(', ');
-        document.getElementById('cfg-drive-folder-id').value = state.systemConfig.drive?.folderId || INSTITUTION_INFO.driveFolderId;
-        document.getElementById('cfg-drive-mode').value = state.systemConfig.drive?.mode || 'apps_script';
-        document.getElementById('cfg-drive-script-url').value = state.systemConfig.drive?.scriptUrl || '';
-        document.getElementById('cfg-drive-client-id').value = state.systemConfig.drive?.clientId || '';
-        document.getElementById('cfg-drive-access-token').value = state.systemConfig.drive?.accessToken || '';
-        toggleDriveConfigMode();
-        document.getElementById('cfg-new-admin-pass').value = '';
-        document.getElementById('cfg-confirm-admin-pass').value = '';
-        modal.classList.remove('hidden');
-      } else {
-        modal.classList.add('hidden');
-      }
-      lucide.createIcons();
-    }
-
-    async function saveSystemConfig() {
-      const parseList = (str) => str.split(',').map(s => s.trim()).filter(Boolean);
-      state.systemConfig.versionsPymes = parseList(document.getElementById('cfg-versions-pymes').value);
-      state.systemConfig.versionsLogistica = parseList(document.getElementById('cfg-versions-logistica').value);
-      state.systemConfig.drive = {
-        folderId: document.getElementById('cfg-drive-folder-id').value.trim() || INSTITUTION_INFO.driveFolderId,
-        folderUrl: `https://drive.google.com/drive/u/0/folders/${document.getElementById('cfg-drive-folder-id').value.trim() || INSTITUTION_INFO.driveFolderId}`,
-        mode: document.getElementById('cfg-drive-mode').value,
-        scriptUrl: document.getElementById('cfg-drive-script-url').value.trim(),
-        clientId: document.getElementById('cfg-drive-client-id').value.trim(),
-        accessToken: document.getElementById('cfg-drive-access-token').value.trim()
-      };
-
-      const newPass = document.getElementById('cfg-new-admin-pass').value;
-      const confirmPass = document.getElementById('cfg-confirm-admin-pass').value;
-      if (newPass || confirmPass) {
-        if (newPass.length < 8) {
-          showToast('La nueva contraseña debe tener al menos 8 caracteres.', 'error');
-          return;
-        }
-        if (newPass !== confirmPass) {
-          showToast('Las contraseñas ingresadas no coinciden.', 'error');
-          return;
-        }
-        state.systemConfig.adminPassHash = await sha256Hex(newPass);
-      }
-
-      await saveSystemConfigToStorage();
-      populatePlanVersionOptions();
-      toggleConfigModal();
-      showToast('Configuración institucional guardada correctamente.', 'success');
-    }
-
-    function exportBackupJson() {
-      if (!state.isAdminAuthenticated) return;
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        institution: INSTITUTION_INFO,
-        registrations: state.registrations,
-        driveQueue: state.driveQueue
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `RESPALDO_ISFDYT7_${ANIO_INGRESO}_${new Date().toISOString().split('T')[0]}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Copia de seguridad JSON descargada.', 'success');
-    }
-
-    async function importBackupJson(inputEl) {
-      const file = inputEl.files && inputEl.files[0];
-      if (!file || !state.isAdminAuthenticated) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!Array.isArray(parsed.registrations)) {
-          showToast('El archivo JSON no contiene un listado válido de inscripciones.', 'error');
-          return;
-        }
-        for (const reg of parsed.registrations) {
-          if (reg && reg.id) {
-            await saveRecordToDB(reg);
-          }
-        }
-        await loadPersistentState();
-        renderAdminTable();
-        showToast(`Se restauraron ${parsed.registrations.length} registros en IndexedDB.`, 'success');
-      } catch (err) {
-        showToast('Error al leer el archivo de respaldo JSON.', 'error');
-      } finally {
-        inputEl.value = '';
-      }
-    }
-
-    /**
-     * =========================================================================
-     * UTILITIES
-     * =========================================================================
-     */
-    function formatDateDMY(isoDate) {
-      if (!isoDate) return '';
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(isoDate)) return isoDate;
-      const parts = String(isoDate).split('T')[0].split('-');
-      if (parts.length === 3) {
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-      }
-      return isoDate;
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-900 text-white border-emerald-700',
-        error: 'bg-red-900 text-white border-red-700',
-        warning: 'bg-amber-900 text-white border-amber-700',
-        info: 'bg-institutional-900 text-white border-institutional-700'
-      };
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-      }, 4500);
-    }
-
-    window.addEventListener('DOMContentLoaded', initApp);
-  </script>
-</body>
-</html>
+      r.estado_administrativo = document.getElementById('edit-estado-
